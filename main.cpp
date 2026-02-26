@@ -1,69 +1,29 @@
 #include <iostream>
-#include <thread> // For Sleep Simulation - Multithreading for parallel rocessing
-#include <chrono>
 #include "pid.hpp"
 
-using namespace std; 
-// Implementation of PID class methods
-
-PID::PID(double Kp, double Ki, double Kd, double dt) 
-    : Kp(Kp), Ki(Ki), Kd(Kd), dt(dt), previousError(0), integral(0) {}
-
-double PID::calculate(double setPoint, double pv) {
-    // Calculate Error
-    double error = setPoint - pv;
-
-    // Proportional Term
-    double Pout = Kp * error;
-
-    // Integral Term
-    integral += error * dt;
-    double Iout = Ki * integral;
-
-    // Derivative Term
-    double derivative = (error - previousError) / dt;
-    double Dout = Kd * derivative;
-
-    // Total Output
-    double output = Pout + Iout + Dout;
-
-    // Save error for next loop
-    previousError = error;
-
-    return output;
-}
-
+//FreeRTOS version of the code made available in the FreeRTOS branch of the repository.
 int main() {
-    // 1. Initialize PID (Tuning parameters - gain)
-    // Kp=0.1, Ki=0.01, Kd=0.05, TimeStep=0.1s
-    PID pid(0.1, 0.01, 0.05, 0.1);
+    std::cout << "Starting basic PID simulation..." << std::endl;
 
-    // 2. Simulation Parameters
-    double targetSpeed = 100.0; // Goal: 100 RPM
-    double currentSpeed = 0.0;  // Start at 0 RPM
-    double output = 0.0;        // Control output (like voltage)
+    // initlize controller with test gains to prototype.
+    PIDController my_pid(1.1f, 0.1f, 0.05f, 100.0f);
+    
+    float target_speed = 50.0f; 
+    float current_speed = 0.0f;
+    float dt = 0.1f; // simulated 100ms time step
 
-    cout << "Starting Motor Simulation..." << endl;
-    cout << "Target Speed: " << targetSpeed << " RPM" << endl;
-
-    // 3. Control Loop (Simulating 50 steps)
-    for (int i = 0; i < 50; i++) {
-        // Calculate control output
-        output = pid.calculate(targetSpeed, currentSpeed);
-
-        // Simulate "Physics" (The motor reacting to the voltage)
-        // In real life, this would be reading a sensor.
-        // Here, we add the output to speed, but with some "inertia" (drag)
-        currentSpeed += output * 0.5; 
-
-        // Print status
-        cout << "Step " << i << " | Output: " << output 
-             << " | Current Speed: " << currentSpeed << endl;
+    // run the simulation for 40 loops, to test.
+    for (int i = 0; i < 40; i++) {
+        float control_signal = my_pid.calculate(target_speed, current_speed, dt);
         
-        // Waiting to simulate real time
-        this_thread::sleep_for(chrono::milliseconds(100)); // this helps us to visualise the motor speeding
+        // based on the controle signals, simulate the motor response. 
+        current_speed += control_signal * 0.1f; 
+
+        std::cout << "Step: " << i 
+                  << " | Current Speed: " << current_speed 
+                  << " | Control Output: " << control_signal << std::endl;
     }
 
-    cout << "Simulation Complete." << endl;
     return 0;
 }
+
